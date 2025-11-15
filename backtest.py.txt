@@ -1,0 +1,43 @@
+import yfinance as yf
+import matplotlib.pyplot as plt
+
+# 1. Download data
+df = yf.download("AAPL", start="2020-01-01", end="2024-01-01")
+
+# 2. Extract close price safely
+close = df["Close"].iloc[:, 0].tolist() if hasattr(df["Close"], "columns") else df["Close"].tolist()
+
+# 3. Manual MA20
+ma20 = []
+for i in range(len(close)):
+    if i < 20:
+        ma20.append(None)
+    else:
+        window = close[i-20:i]
+        ma20.append(sum(window) / 20)
+
+# 4. Manual signal
+signal = []
+for c, m in zip(close, ma20):
+    if m is None:
+        signal.append(0)
+    else:
+        signal.append(1 if c > m else 0)
+
+# 5. Manual returns
+returns = []
+strategy = []
+
+for i in range(1, len(close)):
+    daily_return = (close[i] - close[i-1]) / close[i-1]
+    returns.append(daily_return)
+    strategy.append(daily_return * signal[i-1])
+
+print("Buy & Hold Return:", sum(returns))
+print("Strategy Return:", sum(strategy))
+
+# 6. Plot
+plt.plot(close, label="Close")
+plt.plot([m if m is not None else float('nan') for m in ma20], label="MA20")
+plt.legend()
+plt.show()
